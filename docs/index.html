@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pace and treadmill converter</title>
+<meta name="claude:search" content="A running pace converter. Type a pace per mile or per kilometer, or a treadmill speed in mph or km/h, and the other three update. Includes a slider and a treadmill speed chart, styled like a running track.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14233b;--mute:#566379;--track:#b8432f;--line:#d5dbe3;--hi:#ffe66d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1726;--card:#172338;--ink:#eef2f8;--mute:#9fadc4;--track:#8f3324;--line:#2b3a55;--hi:#6b5b00;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1726;--card:#172338;--ink:#eef2f8;--mute:#9fadc4;--track:#8f3324;--line:#2b3a55;--hi:#6b5b00;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1,input,h2{font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+h1{font-size:2.2rem;margin:4px 0 12px;line-height:1.1}
+.track{background:var(--track);border-radius:40px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.track h2{grid-column:1/-1;color:#fff;margin:4px 8px;font-size:1.3rem}
+label{background:var(--card);padding:10px;border-radius:14px;text-align:center;color:var(--mute);font-weight:600}
+input[type=text]{display:block;width:100%;border:0;background:none;color:var(--ink);font-size:2.8rem;text-align:center;border-bottom:3px solid var(--line)}
+input:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+input[aria-invalid=true]{border-color:var(--track)}
+input[type=range]{width:100%;accent-color:var(--track);margin:18px 0 8px;height:32px}
+table{width:100%;border-collapse:collapse;background:var(--card);font-variant-numeric:tabular-nums;text-align:center}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-size:.85rem}
+tbody tr{cursor:pointer}
+tr.on{background:var(--hi)}
+h2{font-size:1.5rem;margin:20px 0 6px}
+p{color:var(--mute);margin:8px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Pace and treadmill converter</h1>
+<div class="track">
+<h2>Running pace (min:sec)</h2>
+<label>per mile<input type="text" id="pm" inputmode="text"></label>
+<label>per kilometer<input type="text" id="pk" inputmode="text"></label>
+<h2>Treadmill speed</h2>
+<label>mph<input type="text" id="mph" inputmode="decimal"></label>
+<label>km/h<input type="text" id="kmh" inputmode="decimal"></label>
+</div>
+<input type="range" id="slide" min="2" max="15" step="0.1" aria-label="Speed in mph">
+<p>Type in any box, or drag to change speed. Enter pace like 8:30.</p>
+<h2>Treadmill chart</h2>
+<table><thead><tr><th>mph</th><th>km/h</th><th>min/mi</th><th>min/km</th></tr></thead><tbody id="rows"></tbody></table>
+<p>Tap a row to load it.</p>
+</main>
+<script>
+const K=1.609344,$=id=>document.getElementById(id),ids=['pm','pk','mph','kmh'];
+const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const vals=m=>({pm:fmt(3600/m),pk:fmt(3600/(m*K)),mph:m.toFixed(1),kmh:(m*K).toFixed(1)});
+function parse(id,t){
+  t=t.trim();
+  if(id[0]==='p'){
+    const x=t.match(/^(\d{1,2})(?::([0-5]?\d))?$/);
+    if(!x)return 0;
+    const s=+x[1]*60+ +(x[2]||0);
+    return s?3600/s/(id==='pk'?K:1):0;
+  }
+  const n=Number(t.replace(',','.'));
+  return n>0&&n<100?(id==='kmh'?n/K:n):0;
+}
+function show(m,skip){
+  const v=vals(m);
+  ids.forEach(i=>{if(i!==skip){$(i).value=v[i];$(i).removeAttribute('aria-invalid')}});
+  $('slide').value=m;
+  document.querySelectorAll('#rows tr').forEach(r=>r.classList.toggle('on',Math.abs(r.dataset.m-m)<.05));
+}
+for(let m=4;m<=12;m+=.5){
+  const v=vals(m),r=$('rows').insertRow();
+  r.dataset.m=m;r.tabIndex=0;
+  [v.mph,v.kmh,v.pm,v.pk].forEach(x=>r.insertCell().textContent=x);
+  r.onclick=()=>show(m);
+  r.onkeydown=e=>{if(e.key==='Enter')show(m)};
+}
+ids.forEach(i=>{
+  $(i).oninput=()=>{const m=parse(i,$(i).value);$(i).setAttribute('aria-invalid',!m);if(m)show(m,i)};
+  $(i).onfocus=()=>$(i).select();
+});
+$('slide').oninput=e=>show(+e.target.value);
+show(6);
+</script>
+</body>
+</html>
